@@ -53,12 +53,25 @@ class MoneyMatrixSyncWorker(
         dramaEngine.seedInitialDramaTasksIfEmpty()
         adsEngine.seedInitialAdTasksIfEmpty()
         reviewEngine.seedInitialReviewOpportunitiesIfEmpty()
+
+        // Capture time before normalizing legacy seeded rows.
+        val now = System.currentTimeMillis()
+
+        // Seeded catalogue rows are estimates, not payout receipts. Keep them explicitly unverified.
+        dao.getReviewOpportunitiesOnce()
+            .filter { it.id.startsWith("rev_opp_") && it.payoutProofVerified }
+            .forEach { dao.upsertReviewOpportunity(it.copy(payoutProofVerified = false, updatedAt = now)) }
+        dao.getDramaTasksOnce()
+            .filter { it.id.startsWith("drama_task_") && it.isVerifiedPaying }
+            .forEach { dao.upsertDramaTask(it.copy(isVerifiedPaying = false, updatedAt = now)) }
+        dao.getAdTasksOnce()
+            .filter { it.id.startsWith("ad_task_") && it.platformPayingStatus == "PAYING" }
+            .forEach { dao.upsertAdTask(it.copy(platformPayingStatus = "UNVERIFIED", updatedAt = now)) }
         discoveryEngine.seedInitialGlobalPlatformsIfEmpty()
         accountManager.seedInitialAccountsIfEmpty()
         ceoOrchestrator.seedInitialReportsIfEmpty()
 
         // Daily ad counter reset maintenance: if last credit was over 24h ago, reset dailyCompletedCount
-        val now = System.currentTimeMillis()
         val dayMs = 24 * 60 * 60 * 1000L
         val adTasks = dao.getAdTasksOnce()
         for (ad in adTasks) {

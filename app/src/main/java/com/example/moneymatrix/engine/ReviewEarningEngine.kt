@@ -86,7 +86,7 @@ class ReviewEarningEngine(
                     submissionStatus = "DISCOVERED",
                     reviewOutline = "",
                     disclosureIncentiveRequired = true,
-                    payoutProofVerified = true
+                    payoutProofVerified = false
                 ),
                 MoneyMatrixReviewOpportunityEntity(
                     id = "rev_opp_2",
@@ -102,7 +102,7 @@ class ReviewEarningEngine(
                     submissionStatus = "DISCOVERED",
                     reviewOutline = "",
                     disclosureIncentiveRequired = true,
-                    payoutProofVerified = true
+                    payoutProofVerified = false
                 ),
                 MoneyMatrixReviewOpportunityEntity(
                     id = "rev_opp_3",
@@ -118,7 +118,7 @@ class ReviewEarningEngine(
                     submissionStatus = "DISCOVERED",
                     reviewOutline = "",
                     disclosureIncentiveRequired = true,
-                    payoutProofVerified = true
+                    payoutProofVerified = false
                 )
             )
             dao.upsertReviewOpportunities(initial)

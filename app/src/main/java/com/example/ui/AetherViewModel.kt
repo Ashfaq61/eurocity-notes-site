@@ -2529,9 +2529,9 @@ class AetherViewModel constructor(
         }
     }
 
-    fun confirmDramaRewardCredit(taskId: String) {
+    fun confirmDramaRewardCredit(taskId: String, receiptReference: String = "") {
         viewModelScope.launch {
-            val credited = dramaEngine.confirmRewardCredit(taskId)
+            val credited = dramaEngine.confirmRewardCredit(taskId, receiptReference)
             if (credited != null) {
                 _transient.update { it.copy(bannerMessage = "Drama reward credited: ${credited.rewardAmount} ${credited.rewardCurrency}!") }
             }

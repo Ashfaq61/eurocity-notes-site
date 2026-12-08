@@ -25,7 +25,7 @@ class AdsWatchingEngine(
             adFormat = "REWARDED_VIDEO",
             avgEarningsPerMinuteUsd = 0.035,
             dailyLimitCount = 30,
-            payingStatus = "PAYING",
+            payingStatus = "UNVERIFIED",
             supportedWithdrawals = listOf("PayPal", "Crypto", "Visa", "Gift Cards"),
             notes = "Top-tier verified offerwall. Fast payouts with $0.50 minimum for crypto or $5 for PayPal."
         ),
@@ -35,7 +35,7 @@ class AdsWatchingEngine(
             adFormat = "PTC",
             avgEarningsPerMinuteUsd = 0.015,
             dailyLimitCount = 25,
-            payingStatus = "PAYING",
+            payingStatus = "UNVERIFIED",
             supportedWithdrawals = listOf("Payeer", "AirTM", "Litecoin"),
             notes = "Legitimate microtask & ad click site with weekly payments. Supports Pakistan directly via Payeer/AirTM."
         ),
@@ -45,7 +45,7 @@ class AdsWatchingEngine(
             adFormat = "REWARDED_VIDEO",
             avgEarningsPerMinuteUsd = 0.020,
             dailyLimitCount = 20,
-            payingStatus = "PAYING",
+            payingStatus = "UNVERIFIED",
             supportedWithdrawals = listOf("Bitcoin", "Dodgecoin", "Dash"),
             notes = "Established rewards portal. Reliable crypto payouts with genuine human captcha validation."
         ),
@@ -65,7 +65,7 @@ class AdsWatchingEngine(
             adFormat = "OFFERWALL",
             avgEarningsPerMinuteUsd = 0.025,
             dailyLimitCount = 15,
-            payingStatus = "PAYING",
+            payingStatus = "UNVERIFIED",
             supportedWithdrawals = listOf("PayPal", "Crypto", "Gift Cards"),
             notes = "Verified offerwall aggregator paying out via PayPal and crypto within 48 hours."
         )
@@ -88,7 +88,7 @@ class AdsWatchingEngine(
                     dailyLimitCount = 20,
                     dailyCompletedCount = 0,
                     status = "AVAILABLE",
-                    platformPayingStatus = "PAYING"
+                    platformPayingStatus = "UNVERIFIED"
                 ),
                 MoneyMatrixAdTaskEntity(
                     id = "ad_task_2",
@@ -101,7 +101,7 @@ class AdsWatchingEngine(
                     dailyLimitCount = 25,
                     dailyCompletedCount = 0,
                     status = "AVAILABLE",
-                    platformPayingStatus = "PAYING"
+                    platformPayingStatus = "UNVERIFIED"
                 ),
                 MoneyMatrixAdTaskEntity(
                     id = "ad_task_3",
@@ -114,7 +114,7 @@ class AdsWatchingEngine(
                     dailyLimitCount = 15,
                     dailyCompletedCount = 0,
                     status = "AVAILABLE",
-                    platformPayingStatus = "PAYING"
+                    platformPayingStatus = "UNVERIFIED"
                 )
             )
             dao.upsertAdTasks(initial)
@@ -153,14 +153,17 @@ class AdsWatchingEngine(
         val newStatus = if (newCompletedCount >= task.dailyLimitCount) {
             "LIMIT_REACHED"
         } else {
-            "COMPLETED"
+            "PENDING_APPROVAL"
         }
 
+        // A completed view is not proof that the advertiser credited a reward.
+        // Keep the task pending until a real platform statement or receipt is reconciled.
+        val activityAt = System.currentTimeMillis()
         val updated = task.copy(
             dailyCompletedCount = newCompletedCount,
             status = newStatus,
-            lastCreditedAt = System.currentTimeMillis(),
-            updatedAt = System.currentTimeMillis()
+            lastCreditedAt = activityAt, // legacy field also anchors the daily activity reset
+            updatedAt = activityAt
         )
         dao.upsertAdTask(updated)
 

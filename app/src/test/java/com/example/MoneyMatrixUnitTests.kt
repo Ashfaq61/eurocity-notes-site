@@ -89,10 +89,15 @@ class MoneyMatrixUnitTests {
         assertNotNull(completed)
         assertEquals("WATCHED_AWAITING_CREDIT", completed!!.status)
 
-        // Confirm credit
-        val credited = dramaEngine.confirmRewardCredit(first.id)
+        // Watch completion alone must never be treated as proof of payment.
+        val withoutReceipt = dramaEngine.confirmRewardCredit(first.id, " ")
+        assertNull(withoutReceipt)
+
+        // Only a user-confirmed platform receipt/reference can reconcile the reward.
+        val credited = dramaEngine.confirmRewardCredit(first.id, "platform-receipt-test-001")
         assertNotNull(credited)
         assertEquals("CREDITED", credited!!.status)
+        assertTrue(credited.payoutEvidenceNote.contains("platform-receipt-test-001"))
     }
 
     @Test
@@ -115,7 +120,8 @@ class MoneyMatrixUnitTests {
         val completed = adsEngine.recordAdTaskCompletion(task.id)
         assertNotNull(completed)
         assertEquals(1, completed!!.dailyCompletedCount)
-        assertEquals("COMPLETED", completed.status)
+        // Completing a view is not the same as the platform crediting money.
+        assertEquals("PENDING_APPROVAL", completed.status)
     }
 
     @Test

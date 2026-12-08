@@ -122,6 +122,16 @@ jobs:
             echo "::error ::Failed to extract expected SHA-1/SHA-256 from restored app/aether.keystore."
             exit 1
           fi
+          # Pin the permanent AETHER signing certificate in every APK-producing workflow.
+          REQUIRED_SHA1="27AF7406C44CA522A7C1FB7CC2DDB7CDB0932F50"
+          REQUIRED_SHA256="CCBE2BFA334C48F0EC64C0110C963EA73A73D479DA102432DCF4A56093E2B463"
+          if [ "$EXPECTED_SHA1" != "$REQUIRED_SHA1" ] || [ "$EXPECTED_SHA256" != "$REQUIRED_SHA256" ]; then
+            echo "::error ::Permanent AETHER signing certificate mismatch; refusing to build with a different identity."
+            echo "Expected SHA-1: $REQUIRED_SHA1"
+            echo "Actual SHA-1:   $EXPECTED_SHA1"
+            exit 1
+          fi
+          echo "Verified permanent AETHER signing identity."
           echo "Debug Keystore $EXPECTED_OWNER"
           echo "Expected Debug Keystore SHA-1:   $EXPECTED_SHA1"
           echo "Expected Debug Keystore SHA-256: $EXPECTED_SHA256"
@@ -251,7 +261,7 @@ jobs:
           export DEBUG_INFO_PATH RELEASE_INFO_PATH
           python3 - <<'PY'
           import json, os
-          perm_sha1 = "6F65A25DD577B06DFC9E03342E620E6FD1AA9E27"
+          perm_sha1 = "27AF7406C44CA522A7C1FB7CC2DDB7CDB0932F50"
           data = {
               "applicationId": os.environ["APK_APP_ID"],
               "buildType": "debug",

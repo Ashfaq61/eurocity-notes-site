@@ -24,7 +24,7 @@ data class MoneyMatrixDramaTaskEntity(
     val payoutEvidenceNote: String = "",
     val countryAvailabilityCsv: String = "PK,US,UK,GLOBAL",
     val timeSpentMinutes: Int = 0,
-    val isVerifiedPaying: Boolean = true,
+    val isVerifiedPaying: Boolean = false,
     val scamRiskScore: Double = 0.05, // 0.0 to 1.0 (lower is safer)
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
@@ -47,7 +47,7 @@ data class MoneyMatrixAdTaskEntity(
     val dailyLimitCount: Int = 20,
     val dailyCompletedCount: Int = 0,
     val status: String, // AVAILABLE, COMPLETED, PENDING_APPROVAL, CREDITED, LIMIT_REACHED
-    val platformPayingStatus: String = "PAYING", // PAYING, DELAYED, STOPPED_PAYING_SCAM
+    val platformPayingStatus: String = "UNVERIFIED", // PAYING, DELAYED, STOPPED_PAYING_SCAM
     val lastCreditedAt: Long = 0L,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
@@ -73,7 +73,7 @@ data class MoneyMatrixReviewOpportunityEntity(
     val submissionStatus: String, // DISCOVERED, ASSIGNED, OUTLINE_DRAFTED, SUBMITTED, APPROVED, PAID, REJECTED
     val reviewOutline: String = "",
     val disclosureIncentiveRequired: Boolean = true,
-    val payoutProofVerified: Boolean = true,
+    val payoutProofVerified: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

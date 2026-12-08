@@ -24,7 +24,7 @@ class DramaWatchingEngine(
             officialUrl = "https://tamashaweb.com",
             supportedRewards = listOf("Coins", "JazzCash", "Mobile Balance"),
             minWithdrawalPkr = 50.0,
-            isVerifiedPaying = true,
+            isVerifiedPaying = false,
             scamRiskScore = 0.05,
             notes = "Legitimate Pakistani entertainment platform. Daily check-in and promo watch coins redeemable via JazzCash."
         ),
@@ -34,7 +34,7 @@ class DramaWatchingEngine(
             officialUrl = "https://www.tapmad.com",
             supportedRewards = listOf("Subscription Discounts", "Easypaisa", "Vouchers"),
             minWithdrawalPkr = 100.0,
-            isVerifiedPaying = true,
+            isVerifiedPaying = false,
             scamRiskScore = 0.08,
             notes = "Pakistani sports and drama streaming service with seasonal watch-and-win promo campaigns."
         ),
@@ -44,7 +44,7 @@ class DramaWatchingEngine(
             officialUrl = "https://www.snackvideo.com",
             supportedRewards = listOf("Coins", "JazzCash", "Easypaisa"),
             minWithdrawalPkr = 25.0,
-            isVerifiedPaying = true,
+            isVerifiedPaying = false,
             scamRiskScore = 0.12,
             notes = "Short drama series and entertainment videos. Daily coin conversion to PKR with direct JazzCash/Easypaisa payout."
         ),
@@ -54,7 +54,7 @@ class DramaWatchingEngine(
             officialUrl = "https://www.mypoints.com",
             supportedRewards = listOf("Points", "PayPal", "Amazon Gift Cards"),
             minWithdrawalPkr = 2785.0, // $10
-            isVerifiedPaying = true,
+            isVerifiedPaying = false,
             scamRiskScore = 0.04,
             notes = "Long-standing US loyalty portal paying for viewing news, entertainment clips, and trailer playlists."
         ),
@@ -64,7 +64,7 @@ class DramaWatchingEngine(
             officialUrl = "https://www.swagbucks.com",
             supportedRewards = listOf("SB Points", "PayPal", "Payoneer", "Gift Cards"),
             minWithdrawalPkr = 1392.5, // $5
-            isVerifiedPaying = true,
+            isVerifiedPaying = false,
             scamRiskScore = 0.03,
             notes = "Verified global rewards portal with curated media playlists and verified PayPal/Payoneer redemption."
         ),
@@ -84,7 +84,7 @@ class DramaWatchingEngine(
             officialUrl = "https://givvyvideos.com",
             supportedRewards = listOf("Coins", "Payeer", "Coinbase", "Easypaisa (via P2P)"),
             minWithdrawalPkr = 100.0,
-            isVerifiedPaying = true,
+            isVerifiedPaying = false,
             scamRiskScore = 0.20,
             notes = "Music and drama video listening platform with low minimum withdrawal ($0.19 to $1.00)."
         )
@@ -108,10 +108,10 @@ class DramaWatchingEngine(
                     rewardCurrency = "PKR",
                     rewardAmount = 15.0,
                     status = "AVAILABLE",
-                    payoutEvidenceNote = "Tamasha reward coins redeemable via JazzCash. Requires genuine human viewing.",
+                    payoutEvidenceNote = "Illustrative opportunity only. Reward and JazzCash redemption require confirmation in the official app.",
                     countryAvailabilityCsv = "PK",
                     timeSpentMinutes = 0,
-                    isVerifiedPaying = true,
+                    isVerifiedPaying = false,
                     scamRiskScore = 0.05
                 ),
                 MoneyMatrixDramaTaskEntity(
@@ -126,10 +126,10 @@ class DramaWatchingEngine(
                     rewardCurrency = "PKR",
                     rewardAmount = 8.5,
                     status = "AVAILABLE",
-                    payoutEvidenceNote = "Coins convert to PKR at midnight; withdrawable to Easypaisa.",
+                    payoutEvidenceNote = "Illustrative estimate only; no confirmed conversion rate or Easypaisa payout.",
                     countryAvailabilityCsv = "PK,GLOBAL",
                     timeSpentMinutes = 0,
-                    isVerifiedPaying = true,
+                    isVerifiedPaying = false,
                     scamRiskScore = 0.12
                 ),
                 MoneyMatrixDramaTaskEntity(
@@ -144,10 +144,10 @@ class DramaWatchingEngine(
                     rewardCurrency = "USD",
                     rewardAmount = 0.40,
                     status = "AVAILABLE",
-                    payoutEvidenceNote = "40 SB credited on completion. Verified PayPal/Payoneer payout proof on file.",
+                    payoutEvidenceNote = "Illustrative estimate only; no user-specific reward credit or payout receipt is recorded.",
                     countryAvailabilityCsv = "US,UK,CA,AU,GLOBAL",
                     timeSpentMinutes = 0,
-                    isVerifiedPaying = true,
+                    isVerifiedPaying = false,
                     scamRiskScore = 0.03
                 )
             )
@@ -198,13 +198,25 @@ class DramaWatchingEngine(
     /**
      * Confirms reward credit when verified by platform statement or receipt.
      */
-    suspend fun confirmRewardCredit(taskId: String): MoneyMatrixDramaTaskEntity? {
+    suspend fun confirmRewardCredit(
+        taskId: String,
+        receiptReference: String
+    ): MoneyMatrixDramaTaskEntity? {
         val task = dao.getDramaTaskByIdOnce(taskId) ?: return null
-        if (task.status != "WATCHED_AWAITING_CREDIT") {
+        val evidenceReference = receiptReference.trim()
+        if (task.status != "WATCHED_AWAITING_CREDIT" ||
+            evidenceReference.isBlank() ||
+            evidenceReference.length > 240
+        ) {
             return null
         }
+
+        // This method is an explicit human-confirmed receipt action, not an automatic
+        // inference from watch completion. Keep the supplied receipt/reference in the
+        // existing evidence field so the user can audit why the task was credited.
         val credited = task.copy(
             status = "CREDITED",
+            payoutEvidenceNote = "User-confirmed platform receipt/reference: $evidenceReference",
             updatedAt = System.currentTimeMillis()
         )
         dao.upsertDramaTask(credited)
@@ -215,8 +227,8 @@ class DramaWatchingEngine(
                 actor = "DramaWatchingAgent",
                 action = "DRAMA_REWARD_CREDITED",
                 target = task.dramaTitle,
-                policyResult = "ALLOWED",
-                details = "Credited ${credited.rewardAmount} ${credited.rewardCurrency} from ${credited.platformName}."
+                policyResult = "USER_CONFIRMED",
+                details = "User confirmed receipt/reference '$evidenceReference' for ${credited.rewardAmount} ${credited.rewardCurrency} from ${credited.platformName}."
             )
         )
         return credited

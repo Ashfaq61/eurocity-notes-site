@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AETHER | Website Earnings Dashboard</title>
+<meta name="description" content="Separate revenue reporting for AETHER's four independent content websites.">
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#eaf0ff;background:#0b1020}*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(circle at top right,#1d2b50,#0b1020 55%)}main{max-width:1100px;margin:auto}h1{margin:0;font-size:clamp(26px,4vw,38px)}.muted{color:#9eacc7}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.pill{border:1px solid #405176;border-radius:99px;padding:7px 12px;color:#b9c8e8;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0}.card{background:#131e35;border:1px solid #2a3a5d;border-radius:16px;padding:18px}.card h2{font-size:16px;margin:0 0 12px}.money{font-size:30px;font-weight:750;letter-spacing:-1px}.small{font-size:13px;color:#9eacc7;margin-top:7px}.section{margin-top:22px}.section h2{font-size:20px}.panel{background:#111b30;border:1px solid #2a3a5d;border-radius:16px;padding:18px;margin:12px 0}button,.file{background:#304e91;color:white;border:0;padding:10px 14px;border-radius:9px;font-weight:650;cursor:pointer}input,select{background:#0b1427;color:#eaf0ff;border:1px solid #3b4e72;border-radius:8px;padding:10px;max-width:100%}label{display:block;font-size:13px;color:#b8c6e2;margin:10px 0 5px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:11px;border-bottom:1px solid #2a3a5d;font-size:14px}th{color:#9eacc7;font-weight:600}.note{background:#202b42;border-left:3px solid #e4b45b;padding:12px 14px;border-radius:8px;color:#d8e0f1;font-size:14px;line-height:1.5}.positive{color:#8de0b3}.empty{color:#9eacc7;padding:16px 0}.danger{background:#56333c}.footer{font-size:12px;color:#8190ac;margin:24px 0}
+</style></head><body><main>
+<div class="top"><div><h1>AETHER Earnings</h1><div class="muted">Four websites · separate performance tracking</div></div><span class="pill">Monetag data import ready · Not connected</span></div>
+<div class="grid" id="cards"></div>
+<div class="section"><h2>Detailed earnings by website</h2><div class="panel tablewrap"><table><thead><tr><th>Website / Field</th><th>Impressions</th><th>Revenue (USD)</th><th>Share of total</th></tr></thead><tbody id="siteRows"></tbody></table></div></div>
+<div class="section"><h2>Import Monetag statistics</h2><div class="panel">
+<p class="muted">Monetag dashboard → Statistics → choose date range → Export CSV. Import that CSV here to see real earnings by website and country. Expected columns: date, site, country, impressions, profit (or revenue). Column names are matched where possible.</p>
+<div class="row"><div><label for="csv">Monetag CSV file</label><input id="csv" type="file" accept=".csv,text/csv"></div><div><button id="import">Import CSV</button></div><div><button id="export">Export dashboard CSV</button></div><div><button id="clear" class="danger">Clear imported data</button></div></div>
+<div id="msg" class="small" aria-live="polite">No Monetag report imported yet. Earnings are not connected or verified.</div></div></div>
+<div class="section"><h2>Country breakdown</h2><div class="panel tablewrap"><table><thead><tr><th>Country</th><th>Impressions</th><th>Revenue (USD)</th></tr></thead><tbody id="countryRows"><tr><td colspan="3" class="empty">Import a report to display country-level earnings.</td></tr></tbody></table></div></div>
+<div class="note">Important: figures shown here come only from a CSV you import. This dashboard does not yet connect to your Monetag account or fetch live data. Data is stored in this browser on this device. Do not treat empty figures as earnings.</div>
+<div class="footer">AETHER · Private reporting utility · Monetag account and publisher site approvals are separate setup steps.</div>
+</main>
+<script>
+const sites=[
+{id:"brightnest-energy",name:"BrightNest Energy",field:"Smart home & energy"},
+{id:"flowai-guides",name:"FlowAI Guides",field:"AI & productivity"},
+{id:"eurocity-notes",name:"EuroCity Notes",field:"Europe travel"},
+{id:"indieworkdesk",name:"IndieWork Desk",field:"Freelancing & small business"}
+];
+const key="aether_monetag_import_v1";
+let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){rows=[]}
+const money=n=>"$"+(Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+function siteFor(v){let x=norm(v);return sites.find(s=>x.includes(norm(s.id))||x.includes(norm(s.name))||x.includes(norm(s.field)))}
+function render(){
+ const total=rows.reduce((a,r)=>a+r.revenue,0),imps=rows.reduce((a,r)=>a+r.impressions,0);
+ document.getElementById("cards").innerHTML='<div class="card"><h2>Combined revenue</h2><div class="money">'+money(total)+'</div><div class="small">Imported Monetag data only</div></div><div class="card"><h2>Total impressions</h2><div class="money">'+imps.toLocaleString()+'</div><div class="small">Across all imported rows</div></div><div class="card"><h2>Reporting records</h2><div class="money">'+rows.length+'</div><div class="small">CSV rows retained on this device</div></div>';
+ document.getElementById("siteRows").innerHTML=sites.map(s=>{let rr=rows.filter(r=>r.site===s.id),rev=rr.reduce((a,r)=>a+r.revenue,0),imp=rr.reduce((a,r)=>a+r.impressions,0);return '<tr><td><b>'+s.name+'</b><br><span class="muted">'+s.field+'</span></td><td>'+imp.toLocaleString()+'</td><td>'+money(rev)+'</td><td>'+(total?((rev/total)*100).toFixed(1)+'%':'—')+'</td></tr>'}).join('');
+ const countries={};rows.forEach(r=>{let c=r.country||"Unspecified";countries[c]??={i:0,v:0};countries[c].i+=r.impressions;countries[c].v+=r.revenue});
+ const cs=Object.entries(countries).sort((a,b)=>b[1].v-a[1].v);
+ document.getElementById("countryRows").innerHTML=cs.length?cs.map(([c,v])=>'<tr><td>'+c.replace(/[<>]/g,"")+'</td><td>'+v.i.toLocaleString()+'</td><td>'+money(v.v)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">Import a report to display country-level earnings.</td></tr>';
+}
+function parseCSV(t){let out=[],row=[],cell="",q=false;for(let i=0;i<t.length;i++){let c=t[i];if(c==='"'&&q&&t[i+1]==='"'){cell+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(cell);cell=""}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))out.push(row);row=[];cell=""}else cell+=c}row.push(cell);if(row.some(x=>x.trim()))out.push(row);return out}
+document.getElementById("import").onclick=async()=>{let f=document.getElementById("csv").files[0];if(!f){document.getElementById("msg").textContent="Please choose a CSV file first.";return}let data=parseCSV(await f.text());if(data.length<2){document.getElementById("msg").textContent="CSV appears empty.";return}let h=data[0].map(norm),idx=(...names)=>h.findIndex(x=>names.some(n=>x===norm(n)||x.includes(norm(n))));
+let si=idx("site","website","domain"),ci=idx("country","geo"),ii=idx("impressions","ad impressions"),ri=idx("profit","revenue","earnings"),di=idx("date","day");
+if(si<0||ri<0){document.getElementById("msg").textContent="Could not identify site and profit/revenue columns. Please use Monetag CSV export.";return}
+let added=0,unknown=0;for(let a of data.slice(1)){let s=siteFor(a[si]);if(!s){unknown++;continue}let rev=Number(String(a[ri]||"0").replace(/[$, ]/g,""))||0,imp=ii>=0?(Number(String(a[ii]||"0").replace(/[, ]/g,""))||0):0;rows.push({site:s.id,country:ci>=0?a[ci]:"",date:di>=0?a[di]:"",impressions:imp,revenue:rev});added++}
+localStorage.setItem(key,JSON.stringify(rows));render();document.getElementById("msg").textContent=added+" rows imported. "+unknown+" unmatched rows skipped. Check the site mapping and currency before relying on totals."};
+document.getElementById("clear").onclick=()=>{if(confirm("Delete all imported report rows from this browser?")){rows=[];localStorage.removeItem(key);render();document.getElementById("msg").textContent="Imported data cleared."}};
+document.getElementById("export").onclick=()=>{let csv="site,country,date,impressions,revenue_usd\n"+rows.map(r=>[r.site,r.country,r.date,r.impressions,r.revenue].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="aether-earnings.csv";a.click();URL.revokeObjectURL(a.href)};
+render();
+</script></body></html>

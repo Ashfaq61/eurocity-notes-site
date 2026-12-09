@@ -1,0 +1,5 @@
+# AETHER free European content sites
+
+Four independent static sites are being developed here: brightnest-energy (smart home/energy), flowai-guides (AI/productivity), eurocity-notes (Europe travel/city guides), and indieworkdesk (small business/freelancing).
+
+Deploy each folder as a separate Cloudflare Pages project connected to this repository and branch. Set Root directory to the matching folder, Build command blank, Output directory `.`. Before public launch, replace sitemap placeholder domains, add owner contact details, review legal notices for applicable jurisdictions, and expand articles with dated primary-source references. Monetag account and ad codes are not configured. Do not add ads until an approved publisher account provides exact verification/ad code. No domains, paid services, traffic, or revenue are purchased or guaranteed.
